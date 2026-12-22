@@ -7,7 +7,7 @@ export type Day = (typeof DAYS)[number];
 export const AISLES = ["Produce", "Dairy & Eggs", "Meat & Fish", "Bakery", "Pantry", "Frozen"] as const;
 export type Aisle = (typeof AISLES)[number];
 
-export type Allergen = "nuts" | "gluten" | "dairy" | "eggs" | "fish";
+export type Allergen = "nuts" | "gluten" | "dairy" | "eggs" | "fish" | "shellfish";
 
 export interface DietSettings {
   vegetarian: boolean;
