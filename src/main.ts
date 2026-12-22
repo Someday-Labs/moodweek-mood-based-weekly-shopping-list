@@ -1,6 +1,7 @@
 import { FakeMealProvider } from "./fakeProvider";
 import { applySettings, setDayMood, swapDay } from "./plan";
 import { buildShoppingList, formatQuantity } from "./shopping";
+import { loadState, saveState } from "./storage";
 import { DAYS, DEFAULT_SETTINGS, MOODS, type Day, type DietSettings, type Mood, type Plan } from "./types";
 
 // The one place the provider is chosen: swap in an LLM-backed MealProvider here.
@@ -13,7 +14,7 @@ interface State {
   checked: Record<string, true>;
 }
 
-const state: State = { plan: {}, settings: { ...DEFAULT_SETTINGS }, checked: {} };
+const state: State = loadState() ?? { plan: {}, settings: { ...DEFAULT_SETTINGS }, checked: {} };
 
 const app = document.getElementById("app")!;
 
@@ -68,10 +69,14 @@ function renderSettings(): string {
   ).join("")}</fieldset>`;
 }
 
+export const DISCLAIMER = "Comfort and fun suggestions, not medical or allergy advice.";
+
 function render(): void {
+  saveState(state);
   app.innerHTML = `<header><h1>MoodWeek</h1><p>Pick a mood for each day. Get a meal for each one.</p></header>
     <main>${renderSettings()}<div class="week">${renderWeek()}</div>
-    <section class="list"><h2>Shopping list</h2>${renderList()}</section></main>`;
+    <section class="list"><h2>Shopping list</h2>${renderList()}</section></main>
+    <footer><p class="disclaimer">${DISCLAIMER}</p></footer>`;
 }
 
 app.addEventListener("change", async (e) => {
