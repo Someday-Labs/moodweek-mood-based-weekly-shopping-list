@@ -1,18 +1,19 @@
 import { FakeMealProvider } from "./fakeProvider";
-import { setDayMood, swapDay } from "./plan";
+import { applySettings, setDayMood, swapDay } from "./plan";
 import { buildShoppingList, formatQuantity } from "./shopping";
-import { DAYS, DEFAULT_SETTINGS, MOODS, type Day, type Mood, type Plan } from "./types";
+import { DAYS, DEFAULT_SETTINGS, MOODS, type Day, type DietSettings, type Mood, type Plan } from "./types";
 
 // The one place the provider is chosen: swap in an LLM-backed MealProvider here.
 const provider = new FakeMealProvider();
 
 interface State {
   plan: Plan;
+  settings: DietSettings;
   /** Checked shopping items, by item key. Kept across plan changes. */
   checked: Record<string, true>;
 }
 
-const state: State = { plan: {}, checked: {} };
+const state: State = { plan: {}, settings: { ...DEFAULT_SETTINGS }, checked: {} };
 
 const app = document.getElementById("app")!;
 
@@ -54,15 +55,35 @@ function renderList(): string {
     .join("");
 }
 
+const SETTING_LABELS: [keyof DietSettings, string][] = [
+  ["vegetarian", "Vegetarian"],
+  ["glutenFree", "Gluten-free"],
+  ["nutAllergy", "Nut allergy"],
+];
+
+function renderSettings(): string {
+  return `<fieldset class="settings"><legend>Diet &amp; allergies</legend>${SETTING_LABELS.map(
+    ([k, label]) =>
+      `<label><input type="checkbox" data-setting="${k}"${state.settings[k] ? " checked" : ""}> ${label}</label>`,
+  ).join("")}</fieldset>`;
+}
+
 function render(): void {
   app.innerHTML = `<header><h1>MoodWeek</h1><p>Pick a mood for each day. Get a meal for each one.</p></header>
-    <main><div class="week">${renderWeek()}</div>
+    <main>${renderSettings()}<div class="week">${renderWeek()}</div>
     <section class="list"><h2>Shopping list</h2>${renderList()}</section></main>`;
 }
 
-app.addEventListener("change", (e) => {
+app.addEventListener("change", async (e) => {
   const input = e.target as HTMLInputElement;
-  if (input.type !== "checkbox" || !input.dataset.key) return;
+  if (input.type !== "checkbox") return;
+  if (input.dataset.setting) {
+    state.settings = { ...state.settings, [input.dataset.setting]: input.checked };
+    state.plan = await applySettings(state.plan, state.settings, provider);
+    render();
+    return;
+  }
+  if (!input.dataset.key) return;
   if (input.checked) state.checked[input.dataset.key] = true;
   else delete state.checked[input.dataset.key];
   render();
@@ -75,9 +96,9 @@ app.addEventListener("click", async (e) => {
   if (el.dataset.action === "mood") {
     const mood = el.dataset.mood as Mood;
     const next = state.plan[day]?.mood === mood ? null : mood;
-    state.plan = await setDayMood(state.plan, day, next, DEFAULT_SETTINGS, provider);
+    state.plan = await setDayMood(state.plan, day, next, state.settings, provider);
   } else if (el.dataset.action === "swap") {
-    state.plan = await swapDay(state.plan, day, DEFAULT_SETTINGS, provider);
+    state.plan = await swapDay(state.plan, day, state.settings, provider);
   }
   render();
 });
