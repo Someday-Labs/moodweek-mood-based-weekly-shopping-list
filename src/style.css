@@ -9,4 +9,10 @@ button { font: inherit; cursor: pointer; border: 1px solid #c9c0b4; background: 
 button.active { background: #2f6f5e; color: #fff; border-color: #2f6f5e; }
 .meal h3 { margin: 0.2rem 0; font-size: 1rem; }
 .reason, .empty { color: #666; font-size: 0.9rem; margin: 0.2rem 0 0.5rem; }
+.list { margin: 1.5rem 0; background: #fff; border: 1px solid #e6e0d8; border-radius: 8px; padding: 0.5rem 1rem 1rem; }
+.aisle h3 { margin: 0.8rem 0 0.2rem; font-size: 1rem; color: #2f6f5e; }
+.aisle ul { list-style: none; margin: 0; padding: 0; }
+.aisle label { display: block; padding: 0.15rem 0; cursor: pointer; }
+.aisle label.done { text-decoration: line-through; color: #999; }
+.qty { font-weight: 600; margin: 0 0.3rem; }
 .notice { color: #8a3b12; background: #fff1e6; padding: 0.5rem; border-radius: 6px; font-size: 0.9rem; }

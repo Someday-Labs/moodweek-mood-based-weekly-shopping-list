@@ -1,5 +1,6 @@
 import { FakeMealProvider } from "./fakeProvider";
 import { setDayMood, swapDay } from "./plan";
+import { buildShoppingList, formatQuantity } from "./shopping";
 import { DAYS, DEFAULT_SETTINGS, MOODS, type Day, type Mood, type Plan } from "./types";
 
 // The one place the provider is chosen: swap in an LLM-backed MealProvider here.
@@ -7,9 +8,11 @@ const provider = new FakeMealProvider();
 
 interface State {
   plan: Plan;
+  /** Checked shopping items, by item key. Kept across plan changes. */
+  checked: Record<string, true>;
 }
 
-const state: State = { plan: {} };
+const state: State = { plan: {}, checked: {} };
 
 const app = document.getElementById("app")!;
 
@@ -35,10 +38,35 @@ function renderWeek(): string {
   }).join("");
 }
 
+function renderList(): string {
+  const groups = buildShoppingList(state.plan);
+  if (groups.length === 0) return `<p class="empty">Your shopping list will appear here.</p>`;
+  return groups
+    .map(
+      (g) => `<div class="aisle"><h3>${esc(g.aisle)}</h3><ul>${g.items
+        .map(
+          (it) => `<li><label class="${state.checked[it.key] ? "done" : ""}">
+            <input type="checkbox" data-key="${esc(it.key)}"${state.checked[it.key] ? " checked" : ""}>
+            <span class="qty">${esc(formatQuantity(it))}</span> ${esc(it.name)}</label></li>`,
+        )
+        .join("")}</ul></div>`,
+    )
+    .join("");
+}
+
 function render(): void {
   app.innerHTML = `<header><h1>MoodWeek</h1><p>Pick a mood for each day. Get a meal for each one.</p></header>
-    <main><div class="week">${renderWeek()}</div></main>`;
+    <main><div class="week">${renderWeek()}</div>
+    <section class="list"><h2>Shopping list</h2>${renderList()}</section></main>`;
 }
+
+app.addEventListener("change", (e) => {
+  const input = e.target as HTMLInputElement;
+  if (input.type !== "checkbox" || !input.dataset.key) return;
+  if (input.checked) state.checked[input.dataset.key] = true;
+  else delete state.checked[input.dataset.key];
+  render();
+});
 
 app.addEventListener("click", async (e) => {
   const el = (e.target as HTMLElement).closest<HTMLElement>("[data-action]");
